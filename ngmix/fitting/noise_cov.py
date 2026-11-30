@@ -42,7 +42,20 @@ data evaluated at the observed data rather than at the converged
 model.  B is then taken from the noise image when one is used, or
 from the weight map (the data block of J^T J) otherwise.
 
-The noise power of a small stamp is a noisy estimate.  When a noise
+The autocovariance of a small stamp is a noisy estimate, and it is
+not guaranteed to be positive semi-definite.  In Monte Carlo tests
+with noise correlated over 3 pixels and an exponential model, the
+reported flux error on a 32 pixel stamp scattered by 30 percent, was
+less than half the right value in 3 percent of fits, and in 0.2
+percent the covariance was not positive definite, which sets the
+covariance flags.  From 48 pixels there was no such tail (scatter 15
+percent at 64 pixels and 9 percent at 128).  The plain periodogram
+is positive semi-definite with a lighter tail (0.8 percent below
+half), but is biased low, by 8 percent in the median flux error on
+that stamp against 5 percent.
+
+For stamps smaller than about 48 pixels use a noise autocovariance
+instead.  When a noise
 autocovariance is sent, measured on a larger region with the same
 noise (ngmix.prepsfadmom.full_errors.noise_autocov), B is formed
 from that C instead, and the noise images are not used.

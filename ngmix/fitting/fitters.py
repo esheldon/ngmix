@@ -39,7 +39,15 @@ class Fitter(object):
         parameter errors in the presence of stationary correlated
         noise, such as that induced by coadding or metacal.  The
         noise image must be an independent realization of the
-        noise, in the same frame as the image.  Default False.
+        noise, in the same frame as the image.  The noise
+        autocovariance measured from a small stamp is noisy, and
+        this should not be relied on for stamps smaller than about
+        48 pixels: on a 32 pixel stamp with noise correlated over
+        3 pixels, a few percent of the reported flux errors were
+        less than half the right value, and 0.2 percent of the fits
+        had a covariance that was not positive definite and were
+        flagged.  For small stamps send noise_autocov, measured on
+        a larger region with the same noise.  Default False.
     analytic_jacobian: bool, optional
         If True, the least squares fitting uses the analytic
         jacobian of the fdiff vector for the simple models

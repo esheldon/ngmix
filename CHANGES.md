@@ -32,7 +32,12 @@
       normalization of ngmix.prepsfadmom.full_errors, rather than
       the plain periodogram.  The periodogram loses the pairs that
       wrap around the stamp, which made the errors about 1.5% too
-      small on a 49 pixel stamp, and more on smaller ones.
+      small on a 49 pixel stamp, and more on smaller ones.  The
+      new estimate is not guaranteed positive semi-definite: for
+      stamps smaller than about 48 pixels a few percent of the flux
+      errors are far too small and a few per thousand fits are
+      flagged for a covariance that is not positive definite.  Use
+      noise_autocov for stamps that small.
     - replace the fast exponential (fexp), which had steps in its
       derivatives, with a standard form based on Chebyshev polynomials.  Same
       speed, but 17 times more accurate and twice differentiable.  This

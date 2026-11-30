@@ -714,7 +714,15 @@ def sums_cov_noise(hs, noise=None, weight=None, autocov=None):
     when that is sent (see noise_autocov), in which case the
     noise image is not used.  The estimate from the noise image
     of a small stamp is noisy; an autocov measured on a larger
-    region with the same noise is not.
+    region with the same noise is not.  The estimate is also not
+    guaranteed positive semi-definite, so on a small stamp the
+    result can be far too small in some direction, or not
+    positive semi-definite.  In Monte Carlo tests with noise
+    correlated over 3 pixels this was seen for stamps smaller
+    than about 48 pixels: the flux error of a single object was
+    less than half the right value in up to 3 percent of fits at
+    24 to 32 pixels, and never from 48 pixels.  Send autocov for
+    stamps that small.
 
     The same quantity is a sum over Fourier modes of the
     transformed kernels times the power.  Summing the modes
