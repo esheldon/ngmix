@@ -48,8 +48,10 @@ with noise correlated over 3 pixels and an exponential model, the
 reported flux error on a 32 pixel stamp scattered by 30 percent, was
 less than half the right value in 3 percent of fits, and in 0.2
 percent the covariance was not positive definite, which sets the
-covariance flags.  From 48 pixels there was no such tail (scatter 15
-percent at 64 pixels and 9 percent at 128).  The plain periodogram
+covariance flags.  At 24 pixels these were 7 and 3 percent.  At 48
+pixels 0.1 percent were below half with none flagged, and at 64
+pixels none were (scatter 19 percent at 48 pixels, 15 at 64 and 9 at
+128).  The plain periodogram
 is positive semi-definite with a lighter tail (0.8 percent below
 half), but is biased low, by 8 percent in the median flux error on
 that stamp against 5 percent.

@@ -46,7 +46,8 @@ class Fitter(object):
         3 pixels, a few percent of the reported flux errors were
         less than half the right value, and 0.2 percent of the fits
         had a covariance that was not positive definite and were
-        flagged.  For small stamps send noise_autocov, measured on
+        flagged; at 48 pixels these were 0.1 percent and none.  For
+        small stamps send noise_autocov, measured on
         a larger region with the same noise.  Default False.
     analytic_jacobian: bool, optional
         If True, the least squares fitting uses the analytic

@@ -720,9 +720,11 @@ def sums_cov_noise(hs, noise=None, weight=None, autocov=None):
     positive semi-definite.  In Monte Carlo tests with noise
     correlated over 3 pixels this was seen for stamps smaller
     than about 48 pixels: the flux error of a single object was
-    less than half the right value in up to 3 percent of fits at
-    24 to 32 pixels, and never from 48 pixels.  Send autocov for
-    stamps that small.
+    less than half the right value in up to 3 percent of adaptive
+    moment fits at 24 to 32 pixels and up to 7 percent of least
+    squares fits at 24 pixels, in 0.1 percent or fewer at 48
+    pixels, and in none at 64.  Send autocov for stamps that
+    small.
 
     The same quantity is a sum over Fourier modes of the
     transformed kernels times the power.  Summing the modes
