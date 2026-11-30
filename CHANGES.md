@@ -12,6 +12,27 @@
     - A similar update for the Fitters that use LM, taking in
       a noise image to estimate the noise power per mode and
       give good errors even in the presence of correlated noise.
+    - The LM Fitter accepts full_errors=True, forming the errors
+      with the full curvature of the fit objective at the solution
+      rather than the Gauss-Newton curvature (J^T J) of the LM fit.
+      The Gauss-Newton curvature leaves out a term proportional to
+      the residuals, which matters under model mismatch: the size
+      and flux errors of a gaussian fit to a de Vaucouleurs profile
+      are 24% and 11% too small without it.  Works with the weight
+      map, or with the noise image when use_noise_image is also
+      set.  Available for the gauss, exp and dev models.
+    - The LM Fitter accepts noise_autocov, a noise autocovariance
+      from ngmix.prepsfadmom.full_errors.noise_autocov, as an
+      alternative to use_noise_image for errors under correlated
+      noise.  The noise power measured from the noise image of a
+      small stamp is noisy; the autocovariance can be measured on a
+      larger region with the same noise.
+    - The LM Fitter with use_noise_image=True now estimates the
+      noise autocovariance from the noise image with the pair count
+      normalization of ngmix.prepsfadmom.full_errors, rather than
+      the plain periodogram.  The periodogram loses the pairs that
+      wrap around the stamp, which made the errors about 1.5% too
+      small on a 49 pixel stamp, and more on smaller ones.
     - replace the fast exponential (fexp), which had steps in its
       derivatives, with a standard form based on Chebyshev polynomials.  Same
       speed, but 17 times more accurate and twice differentiable.  This
