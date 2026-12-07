@@ -5,6 +5,8 @@
 __all__ = ['Fitter', 'CoellipFitter', 'PSFFluxFitter']
 import logging
 
+import numpy as np
+
 from .leastsqbound import run_leastsq
 from .noise_cov import apply_noise_cov
 from .. import gmix
@@ -37,7 +39,16 @@ class Fitter(object):
         parameter errors in the presence of stationary correlated
         noise, such as that induced by coadding or metacal.  The
         noise image must be an independent realization of the
-        noise, in the same frame as the image.  Default False.
+        noise, in the same frame as the image.  The noise
+        autocovariance measured from a small stamp is noisy, and
+        this should not be relied on for stamps smaller than about
+        48 pixels: on a 32 pixel stamp with noise correlated over
+        3 pixels, a few percent of the reported flux errors were
+        less than half the right value, and 0.2 percent of the fits
+        had a covariance that was not positive definite and were
+        flagged; at 48 pixels these were 0.1 percent and none.  For
+        small stamps send noise_autocov, measured on
+        a larger region with the same noise.  Default False.
     analytic_jacobian: bool, optional
         If True, the least squares fitting uses the analytic
         jacobian of the fdiff vector for the simple models
@@ -46,15 +57,54 @@ class Fitter(object):
         objective and needs far fewer function evaluations.
         Other models always use the finite differences.
         Default True.
+    full_errors: bool, optional
+        If True, replace the chi^2-scaled LM covariance with the
+        sandwich covariance formed with the full curvature of the
+        fit objective at the solution, including the part that
+        depends on the residuals, rather than the Gauss-Newton
+        curvature (J^T J) of the LM fit.  The two agree when the
+        model describes the data, but under model mismatch the
+        residuals have a systematic part and the Gauss-Newton
+        errors are wrong.  The noise is taken from the weight map,
+        or from the noise image if use_noise_image is also set.
+        Only available for the models gauss, exp and dev.  A fit
+        for which the curvature is not positive definite gets the
+        covariance flags set.  Default False.
+    noise_autocov: array or sequence of arrays, optional
+        The noise autocovariance, as a lag array from
+        ngmix.prepsfadmom.full_errors.noise_autocov: one array for
+        every band, or a sequence with one per band.  When sent
+        the chi^2-scaled LM covariance is replaced with the
+        sandwich covariance for stationary correlated noise with
+        this autocovariance, with the Gauss-Newton curvature or,
+        with full_errors=True, the full curvature.  This is an
+        alternative to use_noise_image, for which the noise power
+        is measured from the noise image of each observation; that
+        estimate is noisy for a small stamp, while the
+        autocovariance can be measured on a larger region with the
+        same noise.  The noise images are not used, and the weight
+        maps only weight the fit.
     """
 
     def __init__(self, model, prior=None, fit_pars=None, use_noise_image=False,
-                 analytic_jacobian=True):
+                 analytic_jacobian=True, full_errors=False,
+                 noise_autocov=None):
         self.prior = prior
         self.model = gmix.get_model_num(model)
         self.model_name = gmix.get_model_name(self.model)
         self.use_noise_image = use_noise_image
         self.analytic_jacobian = analytic_jacobian
+        self.full_errors = full_errors
+        self.noise_autocov = noise_autocov
+
+        if (self.full_errors
+                and self.model_name not in SIMPLE_ANALYTIC_MODELS):
+            raise ValueError(
+                'full_errors=True is only available for models '
+                '%s, got %s' % (
+                    ', '.join(SIMPLE_ANALYTIC_MODELS), self.model_name,
+                )
+            )
 
         if fit_pars is not None:
             self.fit_pars = fit_pars.copy()
@@ -81,7 +131,9 @@ class Fitter(object):
 
         fit_model = self._make_fit_model(obs=obs, guess=guess)
 
-        if self.use_noise_image:
+        noise_autocovs = self._get_noise_autocovs(fit_model.nband)
+
+        if self.use_noise_image and noise_autocovs is None:
             for obslist in fit_model.obs:
                 for tobs in obslist:
                     if not tobs.has_noise():
@@ -105,11 +157,35 @@ class Fitter(object):
             **self.fit_pars
         )
 
-        if self.use_noise_image:
-            apply_noise_cov(fit_model=fit_model, result=result)
+        if (self.use_noise_image or self.full_errors
+                or noise_autocovs is not None):
+            apply_noise_cov(
+                fit_model=fit_model, result=result,
+                full_errors=self.full_errors,
+                use_noise_image=self.use_noise_image,
+                noise_autocovs=noise_autocovs,
+            )
 
         fit_model.set_fit_result(result)
         return fit_model
+
+    def _get_noise_autocovs(self, nband):
+        """
+        the noise autocovariance of each band, or None when not
+        sent: one array is used for every band
+        """
+        acov = self.noise_autocov
+        if acov is None:
+            return None
+        if isinstance(acov, np.ndarray) and acov.ndim == 2:
+            return [acov] * nband
+        if len(acov) != nband:
+            raise ValueError(
+                'got %d noise_autocov arrays for %d bands' % (
+                    len(acov), nband,
+                )
+            )
+        return list(acov)
 
     def _make_fit_model(self, obs, guess):
         return FitModel(
