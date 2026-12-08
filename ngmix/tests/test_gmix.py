@@ -489,7 +489,7 @@ def test_gmix_concat():
             assert gm2data[name][i] == gmcdata[name][ic]
 
 
-@pytest.mark.parametrize('do_higher', [False, True])
+@pytest.mark.parametrize('do_higher', [False, 'piff', 'std'])
 def test_higher_order_smoke(do_higher):
     fwhm = 0.9
     T = ngmix.moments.fwhm_to_T(fwhm)
@@ -510,7 +510,7 @@ def test_higher_order_smoke(do_higher):
     )
 
     res = wt.get_weighted_moments(obs, with_higher_order=do_higher)
-    if do_higher:
+    if do_higher == 'piff':
         assert res['sums'].shape == (17, )
         assert res['sums_cov'].shape == (17, 17)
 
@@ -522,6 +522,16 @@ def test_higher_order_smoke(do_higher):
         assert MOMENTS_NAME_MAP['M02'] == MOMENTS_NAME_MAP['M2']
 
         for name, ind in MOMENTS_NAME_MAP.items():
+            # make sure the index is valid
+            res['sums'][ind]
+            assert name in res and np.isfinite(res[name])
+            err_name = f'{name}_err'
+            assert err_name in res and np.isfinite(res[err_name])
+    elif do_higher == 'std':
+        assert res['sums'].shape == (15, )
+        assert res['sums_cov'].shape == (15, 15)
+
+        for name, ind in MOMENTS_STD_NAME_MAP.items():
             # make sure the index is valid
             res['sums'][ind]
             assert name in res and np.isfinite(res[name])
@@ -687,54 +697,10 @@ def test_higher_order_nan():
         assert np.isnan(res[key])
 
 
-@pytest.mark.parametrize('do_std_higher', [False, True])
-def test_std_higher_order_smoke(do_std_higher):
-    fwhm = 0.9
-    T = ngmix.moments.fwhm_to_T(fwhm)
-    scale = 0.263
-
-    obj = galsim.Gaussian(fwhm=fwhm)
-    im = obj.drawImage(
-        scale=scale,
-    ).array
-
-    cen = (np.array(im.shape) - 1) / 2
-    jacobian = ngmix.DiagonalJacobian(row=cen[0], col=cen[1], scale=scale)
-    obs = Observation(image=im, jacobian=jacobian)
-
-    wt = ngmix.GMixModel(
-        pars=[0, 0, 0, 0, T, 1.0],
-        model='gauss',
-    )
-
-    res = wt.get_weighted_moments(
-        obs, with_higher_order=do_std_higher,
-        standard_higher_order=do_std_higher,
-    )
-    if do_std_higher:
-        assert res['sums'].shape == (15, )
-        assert res['sums_cov'].shape == (15, 15)
-
-        for name, ind in MOMENTS_STD_NAME_MAP.items():
-            # make sure the index is valid
-            res['sums'][ind]
-            assert name in res and np.isfinite(res[name])
-            err_name = f'{name}_err'
-            assert err_name in res and np.isfinite(res[err_name])
-    else:
-        assert res['sums'].shape == (6, )
-        assert res['sums_cov'].shape == (6, 6)
-
-        for name, ind in MOMENTS_STD_NAME_MAP.items():
-            if ind > 5:
-                assert name not in res
-                    
-
 def test_std_higher_order():
     rng = np.random.RandomState(seed=35)
     fwhm = 0.9
     T = ngmix.moments.fwhm_to_T(fwhm)
-    sigma = ngmix.moments.fwhm_to_sigma(fwhm)
     scale = 0.125
     image_size = 107
 
@@ -776,7 +742,7 @@ def test_std_higher_order():
             model='gauss',
         )
 
-        res = wt.get_weighted_moments(obs, with_higher_order=True, standard_higher_order=True)
+        res = wt.get_weighted_moments(obs, with_higher_order='std')
 
         # these will be non zero
         rho4s[i] = res['SM40'] + 2*res['SM22'] + res['SM04']
@@ -784,7 +750,7 @@ def test_std_higher_order():
         # these are ~zero
         M4_1[i] = res['SM40'] - res['SM04']
         M4_2[i] = 2*(res['SM31'] + res['SM13'])
-        
+
         SM30[i] = res['SM30']
         SM21[i] = res['SM21']
         SM12[i] = res['SM12']
@@ -846,7 +812,7 @@ def test_std_higher_order_nan():
         model='gauss',
     )
 
-    res0 = wt.get_weighted_sums(obs, with_higher_order=True, standard_higher_order=True)
+    res0 = wt.get_weighted_sums(obs, with_higher_order='std')
     res0['sums'][5] = -1
 
     res = ngmix.gmix.get_weighted_moments_stats(res0)
@@ -855,7 +821,7 @@ def test_std_higher_order_nan():
         if key in ['M00', 'MF']:
             continue
         assert np.isnan(res[key])
-        
+
 
 @pytest.mark.parametrize('model', ['gauss', 'turb', 'coellip5', 'offset5'])
 def test_gmix_scale_T(model):

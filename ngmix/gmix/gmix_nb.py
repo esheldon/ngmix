@@ -976,7 +976,6 @@ def get_higher_order_weighted_sums(wt, pixels, res, maxrad):
                     res["sums_cov"][i, j] += w2 * var * F[i] * F[j]
 
 
-
 @njit
 def get_standardized_higher_order_weighted_sums(wt, pixels, res, maxrad):
     """
@@ -1037,11 +1036,11 @@ def get_standardized_higher_order_weighted_sums(wt, pixels, res, maxrad):
             F[3] = 2 * v * u
             F[4] = r2
             F[5] = 1.0
-            
+
             vs2 = v_std ** 2
             us2 = u_std ** 2
             vsus = v_std * u_std
-            
+
             # third
             F[6] = u_std * us2
             F[7] = v_std * us2
@@ -1050,7 +1049,7 @@ def get_standardized_higher_order_weighted_sums(wt, pixels, res, maxrad):
 
             # fourth
             F[10] = us2 * us2
-            F[11] = vsus * us2 
+            F[11] = vsus * us2
             F[12] = vsus * vsus
             F[13] = vs2 * vsus
             F[14] = vs2 * vs2
@@ -1062,6 +1061,7 @@ def get_standardized_higher_order_weighted_sums(wt, pixels, res, maxrad):
                 res["sums"][i] += wdata * F[i]
                 for j in range(nmom):
                     res["sums_cov"][i, j] += w2 * var * F[i] * F[j]
+
 
 @njit
 def get_matrix_inverse_squareroot(a, b, c):

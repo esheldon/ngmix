@@ -100,6 +100,7 @@ MOMENTS_STD_NAME_MAP = {
     "SM04": 14,
 }
 
+
 def sigma_to_fwhm(sigma):
     """
     convert sigma to fwhm for a gaussian
@@ -458,9 +459,10 @@ def make_mom_result(sums, sums_cov, sums_norm=None):
             "You must pass exactly 6, 15 or 17 unnormalized moments in the order "
             "[Mv, Mu, M1, M2, MT, MF, ...] for ngmix.moments.make_mom_result."
         )
-    if sums_cov.shape != (6, 6) and sums_cov.shape != (15, 15) and sums_cov.shape != (17, 17):
+    if sums_cov.shape not in ((6, 6), (15, 15), (17, 17)):
         raise ValueError(
-            "You must pass a 6x6, 15x15 or 17x17 matrix for ngmix.moments.make_mom_result."
+            "You must pass a 6x6, 15x15, or 17x17 matrix for "
+            "ngmix.moments.make_mom_result."
         )
 
     mv_ind = MOMENTS_NAME_MAP["Mv"]
@@ -588,14 +590,14 @@ def _add_moments_by_name(res):
 
     # add in named sums normalized by flux sum (weight * image).sum()
     # we don't store flags or errors for these
-    
+
     # if nmom==15, use MOMENTS_STD_NAME_MAP
     if len(sums) == 15:
         MOM_NAME_MAP = MOMENTS_STD_NAME_MAP
     # otherwise, use MOMENTS_NAME_MAP
     else:
         MOM_NAME_MAP = MOMENTS_NAME_MAP
-        
+
     mkeys = list(MOM_NAME_MAP.keys())
     for name in mkeys:
         ind = MOM_NAME_MAP[name]
