@@ -12,10 +12,17 @@ class GaussMom(object):
     ----------
     fwhm: float
         The FWHM of the Gaussian weight function.
-    with_higher_order: bool, optional
-        If set to True, return higher order moments in the sums/sums_cov
-        arrays.  See ngmix.moments.MOMENTS_NAME_MAP for a map between
-        name and index.
+    with_higher_order: bool or {'std', 'piff'}, optional
+        Whether to return higher order moments in the sums/sums_cov arrays,
+        following specified convention.
+        - False: don't return higher order sums. Default.
+        - True: same as 'piff'.
+        - 'piff': return moments defined in Schutt 2025 and implemented in
+        PIFF. See ngmix.moments.MOMENTS_NAME_MAP for map between name and
+        index).
+        - 'std': return standardized higher order moments calculated in a
+        whitened basis (Zhang 2023b), see
+        ngmix.moments.MOMENTS_STD_NAME_MAP for map between name and index.
     """
 
     kind = "wmom"

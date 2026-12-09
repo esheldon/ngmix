@@ -1,4 +1,14 @@
-## v2.4.2 (not yet released)
+## v2.4.3 (not yet released)
+
+### New features
+    - Extend higher-order moments calculation to include the option of
+      returning standardized higher moments following Zhang 2023b; the
+      with_higher_order argument to gmix.get_weighted_moment() of
+      GaussMom() now specifies which moment convention to return. Using
+      with_higher_order=True retains previous behavior, returning
+      PIFF/Schutt 2025-style moments.
+
+## v2.4.2
 
 ### New features
 
@@ -80,14 +90,6 @@
       now use non-raising _status variants that return an error code,
       and the GMixRangeError is raised from python.  The raising
       versions remain and are wrappers around the _status versions.
-
-### New features
-
-    - Allow fwhm as size for Moffat galsim fitter
-    - Added method scale_T() to gausian mixtures.
-    - Added new metacal psf reconvolution method 'azgauss',
-      which is a noise-robust version of the old 'gauss'
-      method.
 
 ## v2.4.1
 
