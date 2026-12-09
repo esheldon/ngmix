@@ -1,4 +1,14 @@
-## v2.4.2 (not yet released)
+## v2.4.3 (not yet released)
+
+### New features
+    - Extend higher-order moments calculation to include the option of
+      returning standardized higher moments following Zhang 2023b; the
+      with_higher_order argument to gmix.get_weighted_moment() of
+      GaussMom() now specifies which moment convention to return. Using
+      with_higher_order=True retains previous behavior, returning
+      PIFF/Schutt 2025-style moments.
+
+## v2.4.2
 
 ### New features
 
@@ -12,6 +22,32 @@
     - A similar update for the Fitters that use LM, taking in
       a noise image to estimate the noise power per mode and
       give good errors even in the presence of correlated noise.
+    - The LM Fitter accepts full_errors=True, forming the errors
+      with the full curvature of the fit objective at the solution
+      rather than the Gauss-Newton curvature (J^T J) of the LM fit.
+      The Gauss-Newton curvature leaves out a term proportional to
+      the residuals, which matters under model mismatch: the size
+      and flux errors of a gaussian fit to a de Vaucouleurs profile
+      are 24% and 11% too small without it.  Works with the weight
+      map, or with the noise image when use_noise_image is also
+      set.  Available for the gauss, exp and dev models.
+    - The LM Fitter accepts noise_autocov, a noise autocovariance
+      from ngmix.prepsfadmom.full_errors.noise_autocov, as an
+      alternative to use_noise_image for errors under correlated
+      noise.  The noise power measured from the noise image of a
+      small stamp is noisy; the autocovariance can be measured on a
+      larger region with the same noise.
+    - The LM Fitter with use_noise_image=True now estimates the
+      noise autocovariance from the noise image with the pair count
+      normalization of ngmix.prepsfadmom.full_errors, rather than
+      the plain periodogram.  The periodogram loses the pairs that
+      wrap around the stamp, which made the errors about 1.5% too
+      small on a 49 pixel stamp, and more on smaller ones.  The
+      new estimate is not guaranteed positive semi-definite: for
+      stamps smaller than about 48 pixels a few percent of the flux
+      errors are far too small and a few per thousand fits are
+      flagged for a covariance that is not positive definite.  Use
+      noise_autocov for stamps that small.
     - replace the fast exponential (fexp), which had steps in its
       derivatives, with a standard form based on Chebyshev polynomials.  Same
       speed, but 17 times more accurate and twice differentiable.  This
@@ -27,14 +63,23 @@
       differentiable in the parameters everywhere; the window costs
       about a percent in the pixel loop and removes 1.5e-5 of a round
       gaussian's flux where the cut removed 3.7e-6
-    - The pre-PSF moment fitters (prepsfmom) now accept non-square
-      images, which are zero padded to square internally.
-    - Extend higher-order moments calculation to include the option of
-      returning standardized higher moments following Zhang 2023b; the
-      with_higher_order argument to gmix.get_weighted_moment() of
-      GaussMom() now specifies which moment convention to return. Using
-      with_higher_order=True retains previous behavior, returning
-      PIFF/Schutt 2025-style moments.
+    - Added ngmix.prepsfadmom with PAdmomFitter/run_prepsf_admom,
+      adaptive moments measured in Fourier space.  The PSF is
+      deconvolved and a common round gaussian smoothing is applied for
+      stability, so the fit measures pre-PSF moments.  Supports joint
+      fitting over multiple epochs and bands with a common center and
+      covariance, measuring fluxes per band with a common pre-seeing
+      aperture, so colors are independent of the per-band PSFs.
+      The model can be gauss, exp, dev, or star.  As with the other
+      prepsfmom fitters, use_noise_image=True takes the noise power
+      per mode from the attached noise image.  With full_errors=True
+      the errors are instead the full fixed-point covariance, which
+      stays calibrated when the model does not match the object and
+      provides the cross-band flux covariance (flux_cov).  The full
+      errors also honor use_noise_image=True.
+    - The pre-PSF moment fitters (prepsfmom and prepsfadmom) now
+      accept non-square images, which are zero padded to square
+      internally.
 
 ### Bug fixes
 
@@ -45,7 +90,6 @@
       now use non-raising _status variants that return an error code,
       and the GMixRangeError is raised from python.  The raising
       versions remain and are wrappers around the _status versions.
-
 
 ## v2.4.1
 
